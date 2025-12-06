@@ -8,25 +8,25 @@ import sys
 tokens = [
     # Identificadores e números
     "ID",
-    "NUMBER",
+    "NUM",
     # Operadores
-    "PLUS",
-    "MINUS",
-    "TIMES",
-    "EQ",
-    "NE",
-    "LT",
-    "LE",
-    "GT",
-    "GE",
-    "ASSIGN",
+    "MAIS",
+    "MENOS",
+    "MUL",
+    "IGUAL",
+    "DIF",
+    "MENOR",
+    "MENOR_IGUAL",
+    "MAIOR",
+    "MAIOR_IGUAL",
+    "ATRIB",
     # Símbolos
-    "LPAREN",
-    "RPAREN",
-    "DOT",
-    "COMMA",
-    "SEMICOLON",
-    "COLON",
+    "ABREPAR",
+    "FECHAPAR",
+    "PT",
+    "VG",
+    "PTVG",
+    "DOISPT",
 ]
 
 # Palavras reservadas (case-sensitive)
@@ -61,22 +61,22 @@ tokens = tokens + list(reserved.values())
 # Expressões regulares dos tokens simples
 # -----------------------------
 
-t_PLUS = r"\+"
-t_MINUS = r"-"
-t_TIMES = r"\*"
-t_EQ = r"="
-t_NE = r"<>"
-t_LE = r"<="
-t_LT = r"<"
-t_GE = r">="
-t_GT = r">"
-t_ASSIGN = r":="
-t_COLON = r":"
-t_LPAREN = r"\("
-t_RPAREN = r"\)"
-t_DOT = r"\."
-t_COMMA = r","
-t_SEMICOLON = r";"
+t_MAIS = r"\+"
+t_MENOS = r"-"
+t_MUL = r"\*"
+t_IGUAL = r"="
+t_DIF = r"<>"
+t_MENOR_IGUAL = r"<="
+t_MENOR = r"<"
+t_MAIOR_IGUAL = r">="
+t_MAIOR = r">"
+t_ATRIB = r":="
+t_DOISPT = r":"
+t_ABREPAR = r"\("
+t_FECHAPAR = r"\)"
+t_PT = r"\."
+t_VG = r","
+t_PTVG = r";"
 
 # -----------------------------
 # Tokens mais complexos
@@ -91,7 +91,7 @@ def t_ID(t):
     return t
 
 
-def t_NUMBER(t):
+def t_NUM(t):
     r"\d+"
     t.value = int(t.value)
     return t

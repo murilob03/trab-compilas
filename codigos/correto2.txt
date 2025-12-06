@@ -1,0 +1,6 @@
+iniciar calculadin:
+    input(base);
+    input(altura);
+    area = base * altura / 2;
+    output(area);
+finalizar calculadin.

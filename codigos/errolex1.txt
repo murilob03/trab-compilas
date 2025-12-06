@@ -1,0 +1,6 @@
+iniciar Calculadin: 
+	input(a);
+	input(b);
+	123result = .5 * a + 10. * b;
+	output(result);
+finalizar calculadin.
