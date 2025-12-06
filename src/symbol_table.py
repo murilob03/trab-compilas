@@ -112,6 +112,22 @@ class SymbolTable:
 
         return best
 
+    def lookup_current_scope(self, name):
+        """
+        Busca apenas no escopo ATUAL (scope_id atual).
+        Retorna o símbolo se existir, ou None caso contrário.
+        """
+        if name not in self._symbols:
+            return None
+
+        current_sid = self.current_scope_id
+
+        for sym in self._symbols[name]:
+            if sym.scope_id == current_sid:
+                return sym
+
+        return None
+
     # ---------------------------------------------------
     # DEPURAÇÃO
     # ---------------------------------------------------

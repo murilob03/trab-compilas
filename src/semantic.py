@@ -48,7 +48,7 @@ class SemanticAnalyzer:
 
     def visit_VarDecl(self, node):
         for ident in node.identifiers:
-            if self.table.lookup(ident):
+            if self.table.lookup_current_scope(ident):
                 raise Exception(f"Variável '{ident}' já declarada no escopo atual.")
 
             self.table.declare(
