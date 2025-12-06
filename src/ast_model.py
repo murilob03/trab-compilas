@@ -24,7 +24,7 @@ class SubroutineBlock(Node):
 class VarDecl(Node):
     def __init__(self, identifiers, typ):
         self.identifiers = identifiers  # lista de strings
-        self.type = typ  # string: "integer" ou "boolean"
+        self.typ = typ  # string: "integer" ou "boolean"
 
 
 class Compound(Node):
