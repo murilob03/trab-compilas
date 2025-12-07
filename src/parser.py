@@ -405,7 +405,7 @@ def p_termo_and(p):
 #         | '(' expressao ')'
 #         | 'not' fator
 #         | '-' fator
-#         | chamada_funcao      (vamos adicionar depois)
+#         | chamada_funcao
 # ----------------------------------------------------------
 def p_fator_id(p):
     """fator : ID"""
@@ -458,7 +458,7 @@ def p_chamada_funcao(p):
 
 
 # ==========================================================
-# CHAMADA DE PROCEDIMENTO (como comando)
+# CHAMADA DE PROCEDIMENTO
 # ==========================================================
 def p_chamada_procedimento(p):
     """chamada_procedimento : ID ABREPAR lista_exp FECHAPAR

@@ -6,10 +6,10 @@ import sys
 # -----------------------------
 
 tokens = [
-    # Identificadores e números
+    # identificadores e números
     "ID",
     "NUM",
-    # Operadores
+    # operadores
     "MAIS",
     "MENOS",
     "MUL",
@@ -20,7 +20,7 @@ tokens = [
     "MAIOR",
     "MAIOR_IGUAL",
     "ATRIB",
-    # Símbolos
+    # símbolos
     "ABREPAR",
     "FECHAPAR",
     "PT",
@@ -29,7 +29,7 @@ tokens = [
     "DOISPT",
 ]
 
-# Palavras reservadas (case-sensitive)
+# palavras reservadas
 reserved = {
     "program": "PROGRAM",
     "var": "VAR",
@@ -54,7 +54,7 @@ reserved = {
     "boolean": "BOOLEAN_TYPE",
 }
 
-# Adiciona as palavras reservadas à lista de tokens
+# adiciona as palavras reservadas à lista de tokens
 tokens = tokens + list(reserved.values())
 
 # -----------------------------
@@ -97,27 +97,27 @@ def t_NUM(t):
     return t
 
 
-# Ignorar espaços, tabs e \r
+# ignora espaços, tabs e \r
 t_ignore = " \t\r"
 
 
-# Quebra de linha (conta linhas)
+# quebra de linha (conta linhas)
 def t_newline(t):
     r"\n+"
     t.lexer.lineno += len(t.value)
 
 
-# Tratamento de erro
+# tratamento de erro
 def t_error(t):
     print(f"Caractere ilegal: '{t.value[0]}' na linha {t.lexer.lineno}")
     t.lexer.skip(1)
 
 
-# Constrói o lexer
+# constrói o lexer
 lexer = lex.lex()
 
 # -----------------------------
-# Execução via linha de comando
+# execução via linha de comando
 # -----------------------------
 if __name__ == '__main__':
     if len(sys.argv) != 2:

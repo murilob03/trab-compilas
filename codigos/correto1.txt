@@ -1,6 +1,0 @@
-iniciar calculadin:
-    input(a);
-    input(b);
-    result = a * a + 2.5 * b;
-    output(result);
-finalizar calculadin.

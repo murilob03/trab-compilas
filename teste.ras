@@ -1,7 +1,0 @@
-program test;
-var
-    x: integer;
-    y: boolean;
-begin
-    y := false and false
-end.

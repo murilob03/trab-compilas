@@ -1,5 +1,0 @@
-iniciar calculadin:
-    input(val1);
-    resultado = val1 * / 2;
-    output(resultado);
-finalizar calculadin.
