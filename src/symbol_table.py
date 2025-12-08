@@ -2,19 +2,21 @@
 
 
 class Symbol:
-    def __init__(self, name, category, typ=None, params=None, level=0, scope_id=0):
+    def __init__(self, name, category, typ=None, params=None, level=0, scope_id=0, offset=0):
         self.name = name
         self.category = category  # "var", "param", "func", "proc", "program"
         self.type = typ  # "integer", "boolean", tipo de retorno...
         self.params = params or []  # lista de tipos dos parâmetros, se houver
         self.level = level  # nível de escopo (0 = global, 1 = subrotina, ...)
         self.scope_id = scope_id  # id único do escopo onde foi declarado
+        self.offset = offset  # para alocação de memória (se aplicável)
 
     def __repr__(self):
         return (
             f"Symbol(name={self.name!r}, cat={self.category!r}, "
             f"type={self.type!r}, level={self.level}, "
-            f"scope_id={self.scope_id}, params={self.params})"
+            f"scope_id={self.scope_id}, params={self.params},"
+            f"offset={self.offset})"
         )
 
 
@@ -30,24 +32,30 @@ class SymbolTable:
         self.current_scope_id = 0
         self.current_level = 0
         self._next_scope_id = 1  # para gerar novos escopos
-
+        self._scope_locals = {0: 0}
         self._scopes[0] = {"parent": None, "level": 0}
 
     # ---------------------------------------------------
     # ESCOPOS
     # ---------------------------------------------------
     def enter_scope(self):
-        """Cria um novo escopo filho do escopo atual e entra nele."""
+        """Cria um novo escopo filho e inicializa contador de offsets."""
         new_id = self._next_scope_id
         self._next_scope_id += 1
 
+        # cria metadados do novo escopo
         self._scopes[new_id] = {
             "parent": self.current_scope_id,
             "level": self.current_level + 1,
         }
 
+        # entra no escopo
         self.current_scope_id = new_id
         self.current_level = self._scopes[new_id]["level"]
+
+        # *** INICIALIZA OFFSET DO NOVO ESCOPO ***
+        self._scope_locals[new_id] = 0
+
 
     def leave_scope(self):
         """Sai do escopo atual e volta para o escopo pai."""

@@ -1,29 +1,54 @@
 from parser import parser
 from semantic import SemanticAnalyzer
+from codegen import CodeGenerator
 import argparse
+import sys
 
-file_name = argparse.ArgumentParser(
-    description="Testa o parser com um arquivo de entrada."
+
+# args
+argp = argparse.ArgumentParser()
+argp.add_argument("input_file", help="Arquivo-fonte (.ras)")
+argp.add_argument(
+    "-d",
+    "--dump-symbols",
+    action="store_true",
+    help="Exibe a tabela de símbolos após o semântico",
 )
-file_name.add_argument("input_file", help="Arquivo de entrada para o parser.")
-args = file_name.parse_args()
+argp.add_argument(
+    "-g", "--mepa", action="store_true", help="Gera código MEPA após o semântico"
+)
+args = argp.parse_args()
 
-file_name = args.input_file
+# le arquivo
+with open(args.input_file) as f:
+    source = f.read()
 
-with open(file_name) as f:
-    data = f.read()
+# constrói AST
+ast = parser.parse(source)
+if ast is None:
+    print("Erro: falha ao construir AST.")
+    sys.exit(1)
 
-ast = parser.parse(data)
+print("AST construída com sucesso.")
 
-if ast is not None:
-    print("AST construída com sucesso:")
-    print(ast)
-else:
-    exit(1)
-    print("Falha ao construir a AST.")
+# semântico
+sem = SemanticAnalyzer()
+sem.analyze(ast)
+print("Análise semântica concluída.")
+print()
 
-an = SemanticAnalyzer()
-an.analyze(ast)
+if args.dump_symbols:
+    sem.table.dump()
 
-an.table.dump()
+# gera código MEPA
+if args.mepa:
+    gen = CodeGenerator(sem.table)
+    mepa = gen.generate(ast)
+    print("\n===== CÓDIGO MEPA =====\n")
+    print(mepa)
 
+    out_file = args.input_file + ".mepa"
+    with open(out_file, "w") as f:
+        f.write(mepa)
+
+    print(f"\nCódigo salvo em {out_file}")

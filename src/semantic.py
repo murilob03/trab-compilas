@@ -6,6 +6,9 @@ class SemanticAnalyzer:
         self.table = SymbolTable()
         self.current_function = None
 
+    # ==========================================
+    # Dispatcher
+    # ==========================================
     def analyze(self, node):
         method_name = "visit_" + node.__class__.__name__
         method = getattr(self, method_name, self.generic_visit)
@@ -14,8 +17,12 @@ class SemanticAnalyzer:
     def generic_visit(self, node):
         raise Exception(f"Semântica não implementada para {node.__class__.__name__}.")
 
+    # ==========================================
+    # Program (nível global = 0)
+    # ==========================================
     def visit_Program(self, node):
-        # programa está sempre no escopo global (scope_id = 0, level = 0)
+
+        # programa está sempre no escopo global
         self.table.declare(
             Symbol(
                 name=node.name,
@@ -23,181 +30,217 @@ class SemanticAnalyzer:
                 typ=None,
                 level=self.table.current_level,
                 scope_id=self.table.current_scope_id,
+                offset=None,  # programa não tem offset
             )
         )
 
-        # declarações globais de variáveis
+        # declara variáveis globais
         if node.block.var_decls:
             for decl in node.block.var_decls:
                 self.analyze(decl)
 
-        # declarações de subrotinas
+        # declara subrotinas (apenas instalam na tabela)
         if node.block.subroutines:
             for sub in node.block.subroutines:
                 self.analyze(sub)
 
-        # comandos do bloco principal
+        # corpo principal
         self.analyze(node.block.compound)
 
+    # ==========================================
+    # Compound
+    # ==========================================
     def visit_Compound(self, node):
-        # Apenas percorre a lista de comandos e analisa cada um
         for cmd in node.commands:
             self.analyze(cmd)
 
+    # ==========================================
+    # Declaração de variáveis
+    # ==========================================
     def visit_VarDecl(self, node):
+        scope_id = self.table.current_scope_id
+        level = self.table.current_level
+
         for ident in node.identifiers:
+
+            # checa se já existe no escopo atual
             if self.table.lookup_current_scope(ident):
                 raise Exception(f"Variável '{ident}' já declarada no escopo atual.")
+
+            # offset = próximo slot livre do escopo
+            offset = self.table._scope_locals[scope_id]
+            self.table._scope_locals[scope_id] += 1
 
             self.table.declare(
                 Symbol(
                     name=ident,
                     category="var",
-                    typ=node.typ,  # "integer" ou "boolean"
-                    level=self.table.current_level,
-                    scope_id=self.table.current_scope_id,
+                    typ=node.typ,
+                    level=level,
+                    scope_id=scope_id,
+                    offset=offset,
                 )
             )
 
+    # ==========================================
+    # Declaração de procedimentos
+    # ==========================================
     def visit_ProcDecl(self, node):
-        # instala o procedure no escopo atual
+
+        scope_id = self.table.current_scope_id
+
+        # registra o procedimento
         self.table.declare(
             Symbol(
                 name=node.name,
                 category="proc",
-                typ=None,  # procedimento não retorna nada
-                params=[p.typ for p in node.params],  # tipos dos parâmetros
+                typ=None,
+                params=[p.typ for p in node.params],
                 level=self.table.current_level,
-                scope_id=self.table.current_scope_id,
+                scope_id=scope_id,
+                offset=None,  # procedures não têm offset
             )
         )
 
-        # entra no escopo da subrotina
+        # cria novo escopo para o corpo do procedure
         self.table.enter_scope()
+        scope_id = self.table.current_scope_id
+        level = self.table.current_level
 
-        # declararação parâmetros formais
+        # declara parâmetros formais
         for param in node.params:
             for ident in param.identifiers:
+
+                offset = self.table._scope_locals[scope_id]
+                self.table._scope_locals[scope_id] += 1
+
                 self.table.declare(
                     Symbol(
                         name=ident,
                         category="param",
                         typ=param.typ,
-                        level=self.table.current_level,
-                        scope_id=self.table.current_scope_id,
+                        level=level,
+                        scope_id=scope_id,
+                        offset=offset,
                     )
                 )
 
-        # declarara variáveis locais (se existirem)
+        # variáveis locais
         if node.block.var_decls:
             for decl in node.block.var_decls:
                 self.analyze(decl)
 
-        # analisa comandos dentro da subrotina
+        # comandos
         self.analyze(node.block.compound)
 
-        # sai do escopo
+        # encerra escopo
         self.table.leave_scope()
 
+    # ==========================================
+    # Declaração de funções
+    # ==========================================
     def visit_FuncDecl(self, node):
-        # instala a função no escopo atual
+
+        # instala a função no escopo pai
         self.table.declare(
             Symbol(
                 name=node.name,
                 category="func",
                 typ=node.return_type,
-                params=[node.params[0].typ for p in node.params[0].identifiers],
+                params=[p.typ for p in node.params],
                 level=self.table.current_level,
                 scope_id=self.table.current_scope_id,
+                offset=None,
             )
         )
 
-        # entra no escopo da função
+        # abre escopo da função
         self.table.enter_scope()
+        scope_id = self.table.current_scope_id
+        level = self.table.current_level
 
-        # guarda função atual (para verificar retorno)
         old_function = self.current_function
         self.current_function = node
         self.return_found = False
 
-        # declararação de parâmetros formais
+        # parâmetros
         for param in node.params:
             for ident in param.identifiers:
+
+                offset = self.table._scope_locals[scope_id]
+                self.table._scope_locals[scope_id] += 1
+
                 self.table.declare(
                     Symbol(
                         name=ident,
                         category="param",
                         typ=param.typ,
-                        level=self.table.current_level,
-                        scope_id=self.table.current_scope_id,
+                        level=level,
+                        scope_id=scope_id,
+                        offset=offset,
                     )
                 )
 
-        # declara variáveis locais
+        # variáveis locais
         if node.block.var_decls:
             for decl in node.block.var_decls:
                 self.analyze(decl)
 
-        # declara variável de retorno com mesmo nome da função
+        # variável escondida para retorno (nome da função)
+        ret_offset = self.table._scope_locals[scope_id]
+        self.table._scope_locals[scope_id] += 1
+
         self.table.declare(
             Symbol(
                 name=node.name,
-                category="var",  # é uma variável local dentro da função
+                category="var",
                 typ=node.return_type,
-                level=self.table.current_level,
-                scope_id=self.table.current_scope_id,
+                level=level,
+                scope_id=scope_id,
+                offset=ret_offset,
             )
         )
 
-        # analisa corpo da função (compound)
+        # corpo da função
         self.analyze(node.block.compound)
 
-        # verifica se houve retorno
         if not self.return_found:
             raise Exception(
                 f"Função '{node.name}' deve retornar um valor do tipo {node.return_type}."
             )
 
-        # sai do escopo
         self.table.leave_scope()
-
-        # restaura função anterior
         self.current_function = old_function
 
+    # ==========================================
+    # Atribuição
+    # ==========================================
     def visit_Assignment(self, node):
-        # busca a variável LHS
         sym = self.table.lookup(node.identifier)
         if not sym:
             raise Exception(
                 f"Variável '{node.identifier}' não declarada no escopo atual."
             )
 
-        # analisa a expressão à direita (retorna tipo)
         expr_type = self.analyze(node.expr)
 
-        # verifica compatibilidade de tipos
         if sym.type != expr_type:
             raise Exception(
-                f"Tipo incompatível na atribuição: variável '{node.identifier}' "
-                f"é do tipo {sym.type}, mas expressão é do tipo {expr_type}."
+                f"Tipo incompatível: '{node.identifier}' é {sym.type}, "
+                f"a expressão é {expr_type}."
             )
 
-        # caso especial: estamos atribuindo ao nome da função?
         if (
             self.current_function is not None
             and node.identifier == self.current_function.name
         ):
-            # marca que houve retorno
             self.return_found = True
-
-            # verificar se tipo bate com o tipo da função
             if expr_type != self.current_function.return_type:
-                raise Exception(
-                    f"Retorno de função '{self.current_function.name}' "
-                    f"deve ser do tipo {self.current_function.return_type}, "
-                    f"mas recebeu {expr_type}."
-                )
+                raise Exception(f"Retorno inválido para função '{node.identifier}'.")
 
+    # ==========================================
+    # Expressões e operadores
+    # ==========================================
     def visit_Number(self, node):
         return "integer"
 
@@ -211,136 +254,95 @@ class SemanticAnalyzer:
         return sym.type
 
     def visit_UnaryOp(self, node):
-        expr_type = self.analyze(node.expr)
-
+        t = self.analyze(node.expr)
         if node.op == "-":
-            if expr_type != "integer":
-                raise Exception(
-                    f"Operador unário '-' requer operando do tipo integer, "
-                    f"mas recebeu {expr_type}."
-                )
+            if t != "integer":
+                raise Exception("'-' unário só funciona com integer.")
             return "integer"
         elif node.op == "not":
-            if expr_type != "boolean":
-                raise Exception(
-                    f"Operador unário 'not' requer operando do tipo boolean, "
-                    f"mas recebeu {expr_type}."
-                )
+            if t != "boolean":
+                raise Exception("'not' só funciona com boolean.")
             return "boolean"
-        else:
-            raise Exception(f"Operador unário desconhecido: {node.op}")
 
     def visit_BinaryOp(self, node):
-        left_type = self.analyze(node.left)
-        right_type = self.analyze(node.right)
+        left = self.analyze(node.left)
+        right = self.analyze(node.right)
 
-        # aritméticos
         if node.op in {"+", "-", "*", "div"}:
-            if left_type != "integer" or right_type != "integer":
-                raise Exception(
-                    f"Operador '{node.op}' requer operandos do tipo integer, "
-                    f"mas recebeu {left_type} e {right_type}."
-                )
+            if left != "integer" or right != "integer":
+                raise Exception(f"'{node.op}' exige integer.")
             return "integer"
 
-        # lógicos
-        elif node.op in {"and", "or"}:
-            if left_type != "boolean" or right_type != "boolean":
-                raise Exception(
-                    f"Operador '{node.op}' requer operandos do tipo boolean, "
-                    f"mas recebeu {left_type} e {right_type}."
-                )
+        if node.op in {"and", "or"}:
+            if left != "boolean" or right != "boolean":
+                raise Exception(f"'{node.op}' exige boolean.")
             return "boolean"
 
-        # comparações
-        elif node.op in {"=", "<>", "<", "<=", ">", ">="}:
-            if left_type != right_type:
-                raise Exception(
-                    f"Operador de comparação '{node.op}' requer operandos do mesmo tipo, "
-                    f"mas recebeu {left_type} e {right_type}."
-                )
+        if node.op in {"=", "<>", "<", "<=", ">", ">="}:
+            if left != right:
+                raise Exception(f"'{node.op}' exige operandos do mesmo tipo.")
             return "boolean"
 
-        else:
-            raise Exception(f"Operador binário desconhecido: {node.op}")
+        raise Exception(f"Operador desconhecido: {node.op}")
 
+    # ==========================================
+    # If / While
+    # ==========================================
     def visit_If(self, node):
-        cond_type = self.analyze(node.condition)
-        if cond_type != "boolean":
-            raise Exception(
-                f"Condição do 'if' deve ser do tipo boolean, mas recebeu {cond_type}."
-            )
-
+        t = self.analyze(node.condition)
+        if t != "boolean":
+            raise Exception("Condição de if deve ser boolean.")
         self.analyze(node.then_branch)
         if node.else_branch:
             self.analyze(node.else_branch)
 
     def visit_While(self, node):
-        cond_type = self.analyze(node.condition)
-        if cond_type != "boolean":
-            raise Exception(
-                f"Condição do 'while' deve ser do tipo boolean, mas recebeu {cond_type}."
-            )
-
+        t = self.analyze(node.condition)
+        if t != "boolean":
+            raise Exception("Condição de while deve ser boolean.")
         self.analyze(node.body)
 
+    # ==========================================
+    # I/O
+    # ==========================================
     def visit_Read(self, node):
         for ident in node.ids:
-            sym = self.table.lookup(ident)
-            if not sym:
-                raise Exception(f"Variável '{ident}' não declarada para leitura.")
+            if not self.table.lookup(ident):
+                raise Exception(f"Variável '{ident}' não declarada no read.")
 
     def visit_Write(self, node):
         for expr in node.exprs:
             self.analyze(expr)
 
+    # ==========================================
+    # Chamadas de função e procedimento
+    # ==========================================
     def visit_FunctionCall(self, node):
-        # busca símbolo da função
         sym = self.table.lookup(node.name)
         if not sym or sym.category != "func":
-            raise Exception(
-                f"'{node.name}' não é uma função declarada no escopo atual."
-            )
+            raise Exception(f"'{node.name}' não é uma função.")
 
-        # valida quantidade de argumentos
         if len(node.args) != len(sym.params):
-            raise Exception(
-                f"A função '{node.name}' espera {len(sym.params)} argumento(s), "
-                f"mas recebeu {len(node.args)}."
-            )
+            raise Exception(f"Função '{node.name}' espera {len(sym.params)} args.")
 
-        # valida tipos dos argumentos
-        for arg_node, expected_type in zip(node.args, sym.params):
-            arg_type = self.analyze(arg_node)
-            if arg_type != expected_type:
-                raise Exception(
-                    f"Tipo inválido no argumento da função '{node.name}': "
-                    f"esperado {expected_type}, recebeu {arg_type}."
-                )
+        for arg, expected in zip(node.args, sym.params):
+            t = self.analyze(arg)
+            if t != expected:
+                raise Exception(f"Argumento inválido na função '{node.name}'.")
 
-        # tipo resultante é o tipo de retorno da função
         return sym.type
 
     def visit_ProcedureCall(self, node):
-        # busca símbolo do procedimento
         sym = self.table.lookup(node.name)
         if not sym or sym.category != "proc":
-            raise Exception(
-                f"'{node.name}' não é um procedimento declarado no escopo atual."
-            )
+            raise Exception(f"'{node.name}' não é um procedimento.")
 
-        # valida quantidade de argumentos
         if len(node.args) != len(sym.params):
             raise Exception(
-                f"O procedimento '{node.name}' espera {len(sym.params)} argumento(s), "
-                f"mas recebeu {len(node.args)}."
+                f"Procedimento '{node.name}' espera {len(sym.params)} args."
             )
 
-        # valida tipos dos argumentos
-        for arg_node, expected_type in zip(node.args, sym.params):
-            arg_type = self.analyze(arg_node)
-            if arg_type != expected_type:
-                raise Exception(
-                    f"Tipo inválido no argumento do procedimento '{node.name}': "
-                    f"esperado {expected_type}, recebeu {arg_type}."
-                )
+        for arg, expected in zip(node.args, sym.params):
+            t = self.analyze(arg)
+            if t != expected:
+                raise Exception(f"Argumento inválido no procedimento '{node.name}'.")
